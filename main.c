@@ -6,11 +6,11 @@ void compress(FILE *in, FILE *out) {
     unsigned char code_byte;
     unsigned char buffer[7];
 
-    while (fscanf(in, "%c", &code_byte) == 1){
+    while (fscanf(in, "%c", &code_byte) != -1){
         size_t count_block = 0;
         bool flag_size = 1;
         for (size_t i = 0; i < 7 && flag_size; i++){
-            if (fscanf(in, "%c", &buffer[i]) == 1){
+            if (fscanf(in, "%c", &buffer[i]) != -1){
                 count_block++;
             }
             else flag_size = 0;
@@ -41,11 +41,11 @@ void decompress(FILE *in, FILE *out){
     if (in == NULL || out == NULL) return;
     unsigned char buffer[7];
 
-    while (fscanf(in, "%c", &buffer[0]) == 1){
+    while (fscanf(in, "%c", &buffer[0]) != -1){
         size_t count_block = 1;
         bool flag_size = 1;
         for (size_t i = 1; i < 7 && flag_size; i++){
-            if (fscanf(in, "%c", &buffer[i]) == 1){
+            if (fscanf(in, "%c", &buffer[i]) != -1){
                 count_block++;
             }
             else flag_size = 0;
@@ -91,10 +91,11 @@ void decompress(FILE *in, FILE *out){
 
 int main()
 {
-    FILE *in = fopen("K.txt", "rb");
-    FILE *out = fopen("K_zip.txt", "wb");
+    FILE *in = fopen("file.txt", "rb");
+    FILE *out = fopen("file_zip.txt", "wb");
 
     if (in == NULL || out == NULL) {
+        printf("File not found!");
         return 1;
     }
 
@@ -102,10 +103,10 @@ int main()
     fclose(in);
     fclose(out);
 
-    out = fopen("K_zip.txt", "rb");
+    out = fopen("file_zip.txt", "rb");
     if (out == NULL) return 1;
 
-    FILE *de_out = fopen("K_unzip.txt", "wb");
+    FILE *de_out = fopen("file_unzip.txt", "wb");
     decompress(out, de_out);
     fclose(de_out);
     return 0;
