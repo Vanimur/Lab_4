@@ -83,8 +83,8 @@ void decompress(FILE *in, FILE *out){
 
 int main()
 {
-    FILE *in = fopen("file.txt", "rb");
-    FILE *out = fopen("file_zip.txt", "wb");
+    FILE *in = fopen("file.txt", "r");
+    FILE *out = fopen("file_zip.txt", "w");
 
     if (in == NULL || out == NULL) {
         printf("File not found!");
@@ -97,11 +97,18 @@ int main()
     fclose(in);
     fclose(out);
 
-    out = fopen("file_zip.txt", "rb");
+    out = fopen("file_zip.txt", "r");
     if (out == NULL) return 1;
 
-    FILE *de_out = fopen("file_unzip.txt", "wb");
+    FILE *de_out = fopen("file_unzip.txt", "w");
+    if (de_out == NULL){
+        if (out) fclose(out);
+        return 1;
+    }
+
     decompress(out, de_out);
     fclose(de_out);
+    fclose(out);
+
     return 0;
 }
