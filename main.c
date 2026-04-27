@@ -4,35 +4,32 @@
 void compress(FILE *in, FILE *out) {
     if (in == NULL || out == NULL) return;
     unsigned char code_byte;
-    unsigned char buffer[7];
+    unsigned char buffer[8];
+    unsigned char el;
 
-    while (fscanf(in, "%c", &code_byte) != -1){
-        size_t count_block = 0;
-        bool flag_size = 1;
-        for (size_t i = 0; i < 7 && flag_size; i++){
-            if (fscanf(in, "%c", &buffer[i]) != -1){
-                count_block++;
-            }
-            else flag_size = 0;
-        }
+    size_t count_block = 0;
+    while (fscanf(in, "%c", &el) != -1){
+        buffer[count_block++] = el;
 
-        if (count_block == 7){
+        if (count_block == 8){
+            code_byte = buffer[0];
             unsigned char bit = 0;
             unsigned char mask = 1;
             unsigned char result_byte;
-            for (size_t i = 0; i < 7; i++){
+            for (size_t i = 1; i < 8; i++){
                 bit = code_byte & mask;
-                bit = bit << (7 - i);
-                mask = mask << 1;
+                bit = bit << (7 - (i-1));
                 result_byte = buffer[i] | bit;
                 fprintf(out, "%c", result_byte);
+                mask = mask << 1;
             }
+            count_block = 0;
         }
-        else {
-            fprintf(out, "%c", code_byte);
-            for (size_t i = 0; i < count_block; i++){
-                fprintf(out, "%c", buffer[i]);
-            }
+    }
+
+    if (count_block > 0) {
+        for (size_t i = 0; i < count_block; i++){
+            fprintf(out, "%c", buffer[i]);
         }
     }
 }
@@ -40,16 +37,11 @@ void compress(FILE *in, FILE *out) {
 void decompress(FILE *in, FILE *out){
     if (in == NULL || out == NULL) return;
     unsigned char buffer[7];
+    unsigned char el;
+    size_t count_block = 0;
 
-    while (fscanf(in, "%c", &buffer[0]) != -1){
-        size_t count_block = 1;
-        bool flag_size = 1;
-        for (size_t i = 1; i < 7 && flag_size; i++){
-            if (fscanf(in, "%c", &buffer[i]) != -1){
-                count_block++;
-            }
-            else flag_size = 0;
-        }
+    while (fscanf(in, "%c", &el) != -1){
+        buffer[count_block++] = el;
 
         if (count_block == 7){
             unsigned char bit;
@@ -71,7 +63,6 @@ void decompress(FILE *in, FILE *out){
             }
             else {
                 fprintf(out, "%c", result_byte);
-
                 mask = 1;
                 mask = ~(mask << 7);
                 for (size_t i = 0; i < 7; i++){
@@ -79,12 +70,13 @@ void decompress(FILE *in, FILE *out){
                     fprintf(out, "%c", buffer[i]);
                 }
             }
-
+            count_block = 0;
         }
-        else {
-            for (size_t i = 0; i < count_block; i++){
-                fprintf(out, "%c", buffer[i]);
-            }
+    }
+
+    if (count_block > 0) {
+        for (size_t i = 0; i < count_block; i++){
+            fprintf(out, "%c", buffer[i]);
         }
     }
 }
@@ -96,6 +88,8 @@ int main()
 
     if (in == NULL || out == NULL) {
         printf("File not found!");
+        if (in) fclose(in);
+        if (out) fclose(out);
         return 1;
     }
 
