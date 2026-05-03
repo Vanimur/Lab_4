@@ -1,8 +1,22 @@
 #include <stdio.h>
 #include <stdbool.h>
 
-void compress(FILE *in, FILE *out) {
-    if (in == NULL || out == NULL) return;
+bool compress(char *input_file, char *output_file) {
+    if (input_file == NULL || output_file == NULL) return 0;
+
+    FILE *in = fopen(input_file, "rb");
+
+    if (in == NULL){
+        return 0;
+    }
+
+    FILE *out = fopen(output_file, "wb");
+
+    if (out == NULL){
+        if (in) fclose(in);
+        return 0;
+    }
+
     unsigned char code_byte;
     unsigned char buffer[8];
     unsigned char el;
@@ -32,10 +46,26 @@ void compress(FILE *in, FILE *out) {
             fprintf(out, "%c", buffer[i]);
         }
     }
+
+    fclose(in);
+    fclose(out);
+    return 1;
 }
 
-void decompress(FILE *in, FILE *out){
-    if (in == NULL || out == NULL) return;
+bool decompress(char *input_file, char *output_file){
+    if (input_file == NULL || output_file == NULL) return 0;
+
+    FILE *in = fopen(input_file, "rb");
+    if (in == NULL){
+        return 0;
+    }
+
+    FILE *out = fopen(output_file, "wb");
+
+    if (out == NULL){
+        if (in) fclose(in);
+        return 0;
+    }
     unsigned char buffer[7];
     unsigned char el;
     size_t count_block = 0;
@@ -79,36 +109,21 @@ void decompress(FILE *in, FILE *out){
             fprintf(out, "%c", buffer[i]);
         }
     }
+    fclose(in);
+    fclose(out);
+    return 1;
 }
 
 int main()
 {
-    FILE *in = fopen("file.txt", "r");
-    FILE *out = fopen("file_zip.txt", "w");
 
-    if (in == NULL || out == NULL) {
-        printf("File not found!");
-        if (in) fclose(in);
-        if (out) fclose(out);
+    if (compress("file.txt", "file_comp.txt") != 1){
         return 1;
-    }
+    };
 
-    compress(in, out);
-    fclose(in);
-    fclose(out);
-
-    out = fopen("file_zip.txt", "r");
-    if (out == NULL) return 1;
-
-    FILE *de_out = fopen("file_unzip.txt", "w");
-    if (de_out == NULL){
-        if (out) fclose(out);
+    if (decompress("file_comp.txt", "out_file.txt") != 1){
         return 1;
-    }
-
-    decompress(out, de_out);
-    fclose(de_out);
-    fclose(out);
+    };
 
     return 0;
 }
