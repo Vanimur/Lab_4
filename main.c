@@ -26,9 +26,7 @@ int compress(char *input_file, char *output_file) {
     bool file_empty_flag = 1;
     while ((fscanf(in, "%c", &el) != -1) && (status == 1)){
         file_empty_flag = 0;
-        if (el > 127 || el == 0){
-            status = 4;
-        }
+        if (el > 127 || el == 0) status = 5;
         buffer[count_block++] = el;
 
         if (count_block == 8){
@@ -49,9 +47,7 @@ int compress(char *input_file, char *output_file) {
         }
     }
 
-    if (file_empty_flag){
-        status = 5;
-    }
+    if (file_empty_flag) status = 4;
 
     if ((status == 1) && (count_block > 0)) {
         for (size_t i = 0; (i < count_block) && (status == 1); i++){
@@ -88,6 +84,7 @@ int decompress(char *input_file, char *output_file){
     int status = 1;
     bool file_empty_flag = 1;
     while ((fscanf(in, "%c", &el) != -1) && (status == 1)){
+        file_empty_flag = 0;
         buffer[count_block++] = el;
 
         if (count_block == 7){
@@ -121,9 +118,7 @@ int decompress(char *input_file, char *output_file){
         }
     }
 
-    if (file_empty_flag){
-        status = 5;
-    }
+    if (file_empty_flag) status = 4;
 
     if ((status == 1) && (count_block > 0)) {
         for (size_t i = 0; i < count_block; i++){
@@ -134,24 +129,34 @@ int decompress(char *input_file, char *output_file){
     fclose(in);
     if (fclose(out) != 0) status = 3;
     if (status != 1) remove(output_file);
-    return 1;
+    return status;
 }
 
 int main()
 {
-    // FILE *in = fopen("file.txt", "wb");
-    // for (size_t i = 0; i < 8; i++){
-    //     fprintf(in, "%c", '\0');
+    // FILE *in = fopen("file_ascii.txt", "wb");
+    // for (size_t i = 0; i < 128; i++){
+    //     fprintf(in, "%c", i);
     // }
     // fclose(in);
 
-    int comp = compress("file.txt", "file_comp.txt");
+    //char input_file[100] = "..\\..\\..\\story.txt";
+    //сhar input_file[100] = "..\\..\\..\\file_15.txt";
+    //char input_file[100] = "..\\..\\..\\file_16.txt";
+    //char input_file[100] = "..\\..\\..\\file_ascii.txt";
+    //char input_file[100] = "..\\..\\..\\big_file_ascii.txt";
+    //char input_file[100] = "..\\..\\..\\russian_symbols.txt";
+    char input_file[100] = "..\\..\\..\\empty.txt";
+
+    //int comp = compress("E:\\story.txt", "E:\\story_comp.txt");
+    int comp = compress(input_file, "..\\..\\..\\compressed_file.txt");
     if (comp != 1){
         printf("%d", comp);
         return 1;
     };
 
-    int decomp = decompress("file_comp.txt", "out_file.txt");
+    //int decomp = decompress("E:\\story_comp.txt", "E:\\de_story.txt");
+    int decomp = decompress("..\\..\\..\\compressed_file.txt", "..\\..\\..\\decompressed_file.txt");
     if (decomp != 1){
         printf("%d", decomp);
         return 1;
