@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 
-bool compress(char *input_file, char *output_file) {
+int compress(char *input_file, char *output_file) {
     if (input_file == NULL || output_file == NULL) return 0;
 
     FILE *in = fopen(input_file, "rb");
@@ -22,7 +22,13 @@ bool compress(char *input_file, char *output_file) {
     unsigned char el;
 
     size_t count_block = 0;
-    while (fscanf(in, "%c", &el) != -1){
+    int status = 1;
+    bool file_empty_flag = 1;
+    while ((fscanf(in, "%c", &el) != -1) && (status == 1)){
+        file_empty_flag = 0;
+        if (el > 127 || el == 0){
+            status = 4;
+        }
         buffer[count_block++] = el;
 
         if (count_block == 8){
@@ -34,25 +40,34 @@ bool compress(char *input_file, char *output_file) {
                 bit = code_byte & mask;
                 bit = bit << (7 - (i-1));
                 result_byte = buffer[i] | bit;
-                fprintf(out, "%c", result_byte);
+                if (fprintf(out, "%c", result_byte) < 0) {
+                    status = 2;
+                };
                 mask = mask << 1;
             }
             count_block = 0;
         }
     }
 
-    if (count_block > 0) {
-        for (size_t i = 0; i < count_block; i++){
-            fprintf(out, "%c", buffer[i]);
+    if (file_empty_flag){
+        status = 5;
+    }
+
+    if ((status == 1) && (count_block > 0)) {
+        for (size_t i = 0; (i < count_block) && (status == 1); i++){
+            if (fprintf(out, "%c", buffer[i]) < 0) {
+                status = 2;
+            };
         }
     }
 
     fclose(in);
-    fclose(out);
-    return 1;
+    if (fclose(out) != 0) status = 3;
+    if (status != 1) remove(output_file);
+    return status;
 }
 
-bool decompress(char *input_file, char *output_file){
+int decompress(char *input_file, char *output_file){
     if (input_file == NULL || output_file == NULL) return 0;
 
     FILE *in = fopen(input_file, "rb");
@@ -70,7 +85,9 @@ bool decompress(char *input_file, char *output_file){
     unsigned char el;
     size_t count_block = 0;
 
-    while (fscanf(in, "%c", &el) != -1){
+    int status = 1;
+    bool file_empty_flag = 1;
+    while ((fscanf(in, "%c", &el) != -1) && (status == 1)){
         buffer[count_block++] = el;
 
         if (count_block == 7){
@@ -88,7 +105,7 @@ bool decompress(char *input_file, char *output_file){
 
             if (result_byte == 0) {
                 for (size_t i = 0; i < 7; i++){
-                    fprintf(out, "%c", buffer[i]);
+                    if (fprintf(out, "%c", buffer[i]) < 0) status = 2;
                 }
             }
             else {
@@ -97,31 +114,46 @@ bool decompress(char *input_file, char *output_file){
                 mask = ~(mask << 7);
                 for (size_t i = 0; i < 7; i++){
                     buffer[i] = buffer[i] & mask;
-                    fprintf(out, "%c", buffer[i]);
+                    if (fprintf(out, "%c", buffer[i]) < 0) status = 2;
                 }
             }
             count_block = 0;
         }
     }
 
-    if (count_block > 0) {
+    if (file_empty_flag){
+        status = 5;
+    }
+
+    if ((status == 1) && (count_block > 0)) {
         for (size_t i = 0; i < count_block; i++){
-            fprintf(out, "%c", buffer[i]);
+            if (fprintf(out, "%c", buffer[i]) < 0) status = 2;
         }
     }
+
     fclose(in);
-    fclose(out);
+    if (fclose(out) != 0) status = 3;
+    if (status != 1) remove(output_file);
     return 1;
 }
 
 int main()
 {
+    // FILE *in = fopen("file.txt", "wb");
+    // for (size_t i = 0; i < 8; i++){
+    //     fprintf(in, "%c", '\0');
+    // }
+    // fclose(in);
 
-    if (compress("file.txt", "file_comp.txt") != 1){
+    int comp = compress("file.txt", "file_comp.txt");
+    if (comp != 1){
+        printf("%d", comp);
         return 1;
     };
 
-    if (decompress("file_comp.txt", "out_file.txt") != 1){
+    int decomp = decompress("file_comp.txt", "out_file.txt");
+    if (decomp != 1){
+        printf("%d", decomp);
         return 1;
     };
 
