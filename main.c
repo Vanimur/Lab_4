@@ -1,14 +1,32 @@
 #include <stdio.h>
 #include <stdbool.h>
 
-void compress(FILE *in, FILE *out) {
-    if (in == NULL || out == NULL) return;
+int compress(char *input_file, char *output_file) {
+    if (input_file == NULL || output_file == NULL) return 0;
+
+    FILE *in = fopen(input_file, "rb");
+
+    if (in == NULL){
+        return 0;
+    }
+
+    FILE *out = fopen(output_file, "wb");
+
+    if (out == NULL){
+        if (in) fclose(in);
+        return 0;
+    }
+
     unsigned char code_byte;
     unsigned char buffer[8];
     unsigned char el;
 
     size_t count_block = 0;
-    while (fscanf(in, "%c", &el) != -1){
+    int status = 1;
+    bool file_empty_flag = 1;
+    while ((fscanf(in, "%c", &el) != -1) && (status == 1)){
+        file_empty_flag = 0;
+        if (el > 127 || el == 0) status = 5;
         buffer[count_block++] = el;
 
         if (count_block == 8){
@@ -20,27 +38,53 @@ void compress(FILE *in, FILE *out) {
                 bit = code_byte & mask;
                 bit = bit << (7 - (i-1));
                 result_byte = buffer[i] | bit;
-                fprintf(out, "%c", result_byte);
+                if (fprintf(out, "%c", result_byte) < 0) {
+                    status = 2;
+                };
                 mask = mask << 1;
             }
             count_block = 0;
         }
     }
 
-    if (count_block > 0) {
-        for (size_t i = 0; i < count_block; i++){
-            fprintf(out, "%c", buffer[i]);
+    if (file_empty_flag) status = 4;
+
+    if ((status == 1) && (count_block > 0)) {
+        for (size_t i = 0; (i < count_block) && (status == 1); i++){
+            if (fprintf(out, "%c", buffer[i]) < 0) {
+                status = 2;
+            };
         }
     }
+
+    fclose(in);
+    if (fclose(out) != 0) status = 3;
+    if (status != 1) remove(output_file);
+    return status;
 }
 
-void decompress(FILE *in, FILE *out){
-    if (in == NULL || out == NULL) return;
+int decompress(char *input_file, char *output_file){
+    if (input_file == NULL || output_file == NULL) return 0;
+
+    FILE *in = fopen(input_file, "rb");
+    if (in == NULL){
+        return 0;
+    }
+
+    FILE *out = fopen(output_file, "wb");
+
+    if (out == NULL){
+        if (in) fclose(in);
+        return 0;
+    }
     unsigned char buffer[7];
     unsigned char el;
     size_t count_block = 0;
 
-    while (fscanf(in, "%c", &el) != -1){
+    int status = 1;
+    bool file_empty_flag = 1;
+    while ((fscanf(in, "%c", &el) != -1) && (status == 1)){
+        file_empty_flag = 0;
         buffer[count_block++] = el;
 
         if (count_block == 7){
@@ -58,7 +102,7 @@ void decompress(FILE *in, FILE *out){
 
             if (result_byte == 0) {
                 for (size_t i = 0; i < 7; i++){
-                    fprintf(out, "%c", buffer[i]);
+                    if (fprintf(out, "%c", buffer[i]) < 0) status = 2;
                 }
             }
             else {
@@ -67,48 +111,56 @@ void decompress(FILE *in, FILE *out){
                 mask = ~(mask << 7);
                 for (size_t i = 0; i < 7; i++){
                     buffer[i] = buffer[i] & mask;
-                    fprintf(out, "%c", buffer[i]);
+                    if (fprintf(out, "%c", buffer[i]) < 0) status = 2;
                 }
             }
             count_block = 0;
         }
     }
 
-    if (count_block > 0) {
+    if (file_empty_flag) status = 4;
+
+    if ((status == 1) && (count_block > 0)) {
         for (size_t i = 0; i < count_block; i++){
-            fprintf(out, "%c", buffer[i]);
+            if (fprintf(out, "%c", buffer[i]) < 0) status = 2;
         }
     }
+
+    fclose(in);
+    if (fclose(out) != 0) status = 3;
+    if (status != 1) remove(output_file);
+    return status;
 }
 
 int main()
 {
-    FILE *in = fopen("file.txt", "r");
-    FILE *out = fopen("file_zip.txt", "w");
+    // FILE *in = fopen("file_ascii.txt", "wb");
+    // for (size_t i = 0; i < 128; i++){
+    //     fprintf(in, "%c", i);
+    // }
+    // fclose(in);
 
-    if (in == NULL || out == NULL) {
-        printf("File not found!");
-        if (in) fclose(in);
-        if (out) fclose(out);
+    //char input_file[100] = "..\\..\\..\\story.txt";
+    //сhar input_file[100] = "..\\..\\..\\file_15.txt";
+    //char input_file[100] = "..\\..\\..\\file_16.txt";
+    //char input_file[100] = "..\\..\\..\\file_ascii.txt";
+    //char input_file[100] = "..\\..\\..\\big_file_ascii.txt";
+    //char input_file[100] = "..\\..\\..\\russian_symbols.txt";
+    char input_file[100] = "..\\..\\..\\empty.txt";
+
+    //int comp = compress("E:\\story.txt", "E:\\story_comp.txt");
+    int comp = compress(input_file, "..\\..\\..\\compressed_file.txt");
+    if (comp != 1){
+        printf("%d", comp);
         return 1;
-    }
+    };
 
-    compress(in, out);
-    fclose(in);
-    fclose(out);
-
-    out = fopen("file_zip.txt", "r");
-    if (out == NULL) return 1;
-
-    FILE *de_out = fopen("file_unzip.txt", "w");
-    if (de_out == NULL){
-        if (out) fclose(out);
+    //int decomp = decompress("E:\\story_comp.txt", "E:\\de_story.txt");
+    int decomp = decompress("..\\..\\..\\compressed_file.txt", "..\\..\\..\\decompressed_file.txt");
+    if (decomp != 1){
+        printf("%d", decomp);
         return 1;
-    }
-
-    decompress(out, de_out);
-    fclose(de_out);
-    fclose(out);
+    };
 
     return 0;
 }
