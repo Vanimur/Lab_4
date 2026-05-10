@@ -62,7 +62,7 @@ int compress(char *input_file, char *output_file) {
 
     if (status == 1) {
         fseek(out, 0, SEEK_SET);
-        fprintf(out, "%c", count_block);
+        fprintf(out, "%c", '0' + count_block);
     }
 
     fclose(in);
