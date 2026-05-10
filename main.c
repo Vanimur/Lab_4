@@ -17,16 +17,19 @@ int compress(char *input_file, char *output_file) {
         return 0;
     }
 
+    int status = 1;
+
+    if (fprintf(out, "0\n") < 0) status = 2;
+
     unsigned char code_byte;
     unsigned char buffer[8];
     unsigned char el;
 
     size_t count_block = 0;
-    int status = 1;
     bool file_empty_flag = 1;
     while ((fscanf(in, "%c", &el) != -1) && (status == 1)){
         file_empty_flag = 0;
-        if (el > 127 || el == 0) status = 5;
+        if (el > 127) status = 5;
         buffer[count_block++] = el;
 
         if (count_block == 8){
@@ -55,6 +58,11 @@ int compress(char *input_file, char *output_file) {
                 status = 2;
             };
         }
+    }
+
+    if (status == 1) {
+        fseek(out, 0, SEEK_SET);
+        fprintf(out, "%c", count_block);
     }
 
     fclose(in);
@@ -141,12 +149,12 @@ int main()
     // fclose(in);
 
     //char input_file[100] = "..\\..\\..\\story.txt";
-    //сhar input_file[100] = "..\\..\\..\\file_15.txt";
+    char input_file[100] = "..\\..\\..\\file_15.txt";
     //char input_file[100] = "..\\..\\..\\file_16.txt";
     //char input_file[100] = "..\\..\\..\\file_ascii.txt";
     //char input_file[100] = "..\\..\\..\\big_file_ascii.txt";
     //char input_file[100] = "..\\..\\..\\russian_symbols.txt";
-    char input_file[100] = "..\\..\\..\\empty.txt";
+    //char input_file[100] = "..\\..\\..\\empty.txt";
 
     //int comp = compress("E:\\story.txt", "E:\\story_comp.txt");
     int comp = compress(input_file, "..\\..\\..\\compressed_file.txt");
