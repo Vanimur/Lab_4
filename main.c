@@ -114,7 +114,7 @@ int decompress(char *input_file, char *output_file){
             unsigned char next_byte;
             int next_res = fscanf(in, "%c", &next_byte);
 
-            if (next_res != -1) {
+            if (next_res != -1 || tail_len == 0) {
                 unsigned char bit;
                 unsigned char mask = 1;
                 unsigned char result_byte = 0;
@@ -133,15 +133,17 @@ int decompress(char *input_file, char *output_file){
                     if (fprintf(out, "%c", buffer[i]) < 0) status = 2;
                 }
 
-                el = next_byte;
-                res = next_res;
-                count_block = 0;
+                if (next_res != -1) {
+                    el = next_byte;
+                    res = next_res;
+                    count_block = 0;
+                } else {
+                    res = -1;
+                    count_block = 0;
+                }
             }
             else {
-                if (tail_len == 0){
-                    if (fprintf(out, "%c", 0) < 0) status = 2;
                 res = -1;
-                }
             }
         }
         else {
@@ -172,13 +174,14 @@ int main()
     // fclose(in);
 
     //char input_file[100] = "..\\..\\..\\story.txt";
-    //char input_file[100] = "..\\..\\..\\file_15.txt";
+    char input_file[100] = "..\\..\\..\\file_15.txt";
     //char input_file[100] = "..\\..\\..\\file_16.txt";
     //char input_file[100] = "..\\..\\..\\file_ascii.txt";
     //char input_file[100] = "..\\..\\..\\big_file_ascii.txt";
     //char input_file[100] = "..\\..\\..\\russian_symbols.txt";
     //char input_file[100] = "..\\..\\..\\empty.txt";
-    char input_file[100] = "..\\..\\..\\file_NULLS.txt";
+    //char input_file[100] = "..\\..\\..\\file_NULLS.txt";
+    //char input_file[100] = "..\\..\\..\\file_ABC.txt";
 
     //int comp = compress("E:\\story.txt", "E:\\story_comp.txt");
     int comp = compress(input_file, "..\\..\\..\\compressed_file.txt");
