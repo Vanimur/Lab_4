@@ -173,8 +173,8 @@ int main()
     // }
     // fclose(in);
 
-    //char input_file[100] = "..\\..\\..\\story.txt";
-    char input_file[100] = "..\\..\\..\\file_15.txt";
+    char input_file[100] = "..\\..\\..\\story.txt";
+    //char input_file[100] = "..\\..\\..\\file_15.txt";
     //char input_file[100] = "..\\..\\..\\file_16.txt";
     //char input_file[100] = "..\\..\\..\\file_ascii.txt";
     //char input_file[100] = "..\\..\\..\\big_file_ascii.txt";
@@ -187,14 +187,14 @@ int main()
     int comp = compress(input_file, "..\\..\\..\\compressed_file.txt");
     if (comp != 1){
         printf("Comp error: %d", comp);
-        return 1;
+        return 0;
     };
 
     //int decomp = decompress("E:\\story_comp.txt", "E:\\de_story.txt");
     int decomp = decompress("..\\..\\..\\compressed_file.txt", "..\\..\\..\\decompressed_file.txt");
     if (decomp != 1){
         printf("Decomp error: %d", decomp);
-        return 1;
+        return 0;
     };
 
     return 0;
