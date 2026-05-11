@@ -25,6 +25,10 @@ int compress(char *input_file, char *output_file) {
     unsigned char buffer[8];
     unsigned char el;
 
+    unsigned char bit;
+    unsigned char mask;
+    unsigned char result_byte;
+
     size_t count_block = 0;
     bool file_empty_flag = 1;
     while ((fscanf(in, "%c", &el) != -1) && (status == 1)){
@@ -34,9 +38,8 @@ int compress(char *input_file, char *output_file) {
 
         if (count_block == 8){
             code_byte = buffer[0];
-            unsigned char bit = 0;
-            unsigned char mask = 1;
-            unsigned char result_byte;
+            bit = 0;
+            mask = 1;
             for (size_t i = 1; i < 8; i++){
                 bit = code_byte & mask;
                 bit = bit << (7 - (i-1));
@@ -61,13 +64,15 @@ int compress(char *input_file, char *output_file) {
     }
 
     if (status == 1) {
-        fseek(out, 0, SEEK_SET);
+        if (fseek(out, 0, SEEK_SET) != 0) status = 2;
         fprintf(out, "%c", '0' + count_block);
     }
 
     fclose(in);
     if (fclose(out) != 0) status = 3;
-    if (status != 1) remove(output_file);
+    if (status != 1) {
+        if (remove(output_file) != 0) status = 3;
+    }
     return status;
 }
 
@@ -105,19 +110,23 @@ int decompress(char *input_file, char *output_file){
     bool file_empty_flag = 1;
 
     int res = fscanf(in, "%c", &el);
+    unsigned char next_byte;
+    int next_res;
+    unsigned char bit;
+    unsigned char mask;
+    unsigned char result_byte;
     while ((res != -1) && (status == 1)){
         file_empty_flag = 0;
         buffer[count_block++] = el;
 
         if (count_block == 7){
 
-            unsigned char next_byte;
-            int next_res = fscanf(in, "%c", &next_byte);
+            next_res = fscanf(in, "%c", &next_byte);
 
             if (next_res != -1 || tail_len == 0) {
-                unsigned char bit;
-                unsigned char mask = 1;
-                unsigned char result_byte = 0;
+                bit = 0;
+                mask = 1;
+                result_byte = 0;
                 for (size_t i = 0; i < 7; i++){
                     bit = buffer[i] >> 7;
                     bit = bit & mask;
@@ -161,7 +170,9 @@ int decompress(char *input_file, char *output_file){
 
     fclose(in);
     if (fclose(out) != 0) status = 3;
-    if (status != 1) remove(output_file);
+    if (status != 1) {
+        if (remove(output_file) != 0) status = 3;
+    }
     return status;
 }
 
@@ -173,15 +184,16 @@ int main()
     // }
     // fclose(in);
 
-    char input_file[100] = "..\\..\\..\\story.txt";
+    //char input_file[100] = "..\\..\\..\\story.txt";
     //char input_file[100] = "..\\..\\..\\file_15.txt";
     //char input_file[100] = "..\\..\\..\\file_16.txt";
-    //char input_file[100] = "..\\..\\..\\file_ascii.txt";
+    char input_file[100] = "..\\..\\..\\file_ascii.txt";
     //char input_file[100] = "..\\..\\..\\big_file_ascii.txt";
     //char input_file[100] = "..\\..\\..\\russian_symbols.txt";
     //char input_file[100] = "..\\..\\..\\empty.txt";
     //char input_file[100] = "..\\..\\..\\file_NULLS.txt";
     //char input_file[100] = "..\\..\\..\\file_ABC.txt";
+    //char input_file[100] = "..\\..\\..\\file_ascii_with_NULL.txt";
 
     //int comp = compress("E:\\story.txt", "E:\\story_comp.txt");
     int comp = compress(input_file, "..\\..\\..\\compressed_file.txt");
